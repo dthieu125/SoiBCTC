@@ -67,6 +67,19 @@ Lưu ý khi chạy trên Cloud:
 - Ứng dụng miễn phí có thể tự "ngủ" sau một thời gian không truy cập; lần mở sau sẽ mất khoảng 30 giây để đánh thức.
 - Không cần khai báo secrets vì ứng dụng không dùng khoá API riêng.
 
+### Phương án dự phòng: Render (miễn phí)
+
+Repo có sẵn `render.yaml` để chạy thêm một bản dự phòng trên [Render](https://render.com) (dùng khi Streamlit Community Cloud gặp sự cố):
+
+1. Đăng ký / đăng nhập https://dashboard.render.com bằng tài khoản GitHub.
+2. Bấm **New** → **Blueprint** → chọn repo `dthieu125/SoiBCTC` → **Apply**.
+3. Render tự đọc `render.yaml`, cài `requirements.txt` và chạy app tại `https://soibctc.onrender.com` (nếu tên bị trùng có thể đổi `name` trong `render.yaml`).
+4. Mỗi lần push lên `main`, Render cũng tự deploy lại.
+
+Giới hạn gói free của Render: 0.1 CPU / 512 MB RAM, 750 giờ/tháng, tự ngủ sau 15 phút không truy cập (đánh thức khoảng 1 phút), ổ đĩa tạm thời (mất `.cache/`, `watchlist.json` khi ngủ/deploy lại).
+
+Lưu ý: **GitHub Pages** và **Cloudflare Pages/Workers** không chạy được Streamlit vì chỉ host nội dung tĩnh / hàm JavaScript, không có máy chủ Python chạy lâu dài với WebSocket. **Hugging Face Spaces** hiện yêu cầu gói trả phí cho Space có compute (Docker/Gradio), nên không phải lựa chọn dự phòng miễn phí.
+
 ## Cấu trúc
 
 | Tệp | Vai trò |
