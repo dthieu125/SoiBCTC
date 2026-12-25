@@ -49,7 +49,23 @@ Chạy bộ kiểm thử offline (không cần mạng):
 
 ### Xuất dữ liệu
 
-- Báo cáo phân tích: **Markdown**, **PDF** (dùng fpdf2 + phông hệ thống, hỗ trợ tiếng Việt) và Excel số liệu.
+- Báo cáo phân tích: **Markdown**, **PDF** (dùng fpdf2 + phông Noto Sans đi kèm trong `assets/fonts`, hỗ trợ tiếng Việt trên cả Windows lẫn Linux) và Excel số liệu.
+
+## Triển khai trực tuyến (Streamlit Community Cloud)
+
+Ứng dụng đã sẵn sàng để chạy trên [Streamlit Community Cloud](https://share.streamlit.io) (miễn phí, dùng cho mục đích cá nhân):
+
+1. Đăng nhập https://share.streamlit.io bằng tài khoản GitHub.
+2. Bấm **Create app** → **Yup, I have an app**.
+3. Điền: Repository `dthieu125/SoiBCTC`, Branch `main`, Main file path `app.py` (có thể chọn subdomain dễ nhớ, ví dụ `soibctc`).
+4. Bấm **Deploy**. Sau vài phút ứng dụng có địa chỉ dạng `https://soibctc.streamlit.app` — mở được trên máy tính và trình duyệt điện thoại.
+
+Sau khi deploy, mỗi lần push code lên nhánh `main`, Cloud sẽ tự cập nhật lại ứng dụng (không cần thao tác gì thêm).
+
+Lưu ý khi chạy trên Cloud:
+- `.cache/` và `watchlist.json` chỉ là bộ nhớ tạm trên máy chủ Cloud, sẽ mất khi ứng dụng khởi động lại / deploy lại; dữ liệu báo cáo tài chính vẫn được tải lại từ mạng khi cần.
+- Ứng dụng miễn phí có thể tự "ngủ" sau một thời gian không truy cập; lần mở sau sẽ mất khoảng 30 giây để đánh thức.
+- Không cần khai báo secrets vì ứng dụng không dùng khoá API riêng.
 
 ## Cấu trúc
 
@@ -66,7 +82,7 @@ Chạy bộ kiểm thử offline (không cần mạng):
 | `fa/peers.py` | So sánh với trung vị công ty cùng ngành |
 | `fa/compare.py` | So sánh 2-3 mã cạnh nhau |
 | `fa/watchlist.py` | Danh sách theo dõi (tệp `watchlist.json`) |
-| `fa/pdf_export.py` | Xuất PDF (fpdf2 + phông hệ thống) |
+| `fa/pdf_export.py` | Xuất PDF (fpdf2 + phông Noto Sans trong `assets/fonts`, dự phòng phông hệ thống) |
 | `fa/report.py` | Xuất Markdown và Excel |
 | `tests/` | Bộ kiểm thử offline (unittest, không cần mạng): chỉ số, nhận định, quiz, so sánh, tầng dữ liệu với HTTP mô phỏng, PDF, và khởi chạy app qua Streamlit AppTest |
 

@@ -198,8 +198,11 @@ def _get_json(url: str, params: Optional[dict], ttl: int, force: bool = False,
                 raise requests.HTTPError(f"HTTP {resp.status_code}")
             resp.raise_for_status()
             data = resp.json()
-            CACHE_DIR.mkdir(exist_ok=True)
-            path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            try:  # cache đĩa chỉ là tối ưu; không ghi được (ổ chỉ đọc) vẫn trả dữ liệu
+                CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
             return data
         except (requests.RequestException, ValueError) as exc:
             last_error = exc

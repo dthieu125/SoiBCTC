@@ -35,7 +35,10 @@ def load() -> list[Watched]:
 
 def save(items: list[Watched]) -> None:
     data = [{"symbol": w.symbol, "name": w.name} for w in items[:MAX_ITEMS]]
-    FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:  # không ghi được (ổ chỉ đọc) thì bỏ qua, không làm hỏng giao diện
+        FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def add(symbol: str, name: str = "") -> None:

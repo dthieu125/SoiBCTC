@@ -1,7 +1,8 @@
 """Xuất báo cáo phân tích ra file PDF (dễ chia sẻ hơn Markdown).
 
-Dùng fpdf2 (gọn, không phụ thuộc lớn) và phông hệ thống Windows có sẵn hỗ trợ
-tiếng Việt (Segoe UI / Arial / Times New Roman). Không cần kết nối mạng.
+Dùng fpdf2 (gọn, không phụ thuộc lớn) và phông có sẵn hỗ trợ tiếng Việt:
+ưu tiên phông Noto Sans đi kèm repo (assets/fonts, chạy được cả trên Linux /
+Streamlit Community Cloud), sau đó tới phông hệ thống Windows / Linux nếu có.
 """
 
 from __future__ import annotations
@@ -15,10 +16,21 @@ from .glossary import QUICK_GUIDE
 from .metrics import KIND_NAMES, Dataset
 from .report import STATUS_TEXT, metric_groups, terms_for
 
-FONT_DIRS = [Path("C:/Windows/Fonts"), Path("D:/Windows/Fonts")]
+FONT_DIRS = [
+    Path(__file__).resolve().parent.parent / "assets" / "fonts",  # phông đi kèm repo
+    Path("C:/Windows/Fonts"),
+    Path("D:/Windows/Fonts"),
+    Path("/usr/share/fonts/truetype/noto"),
+    Path("/usr/share/fonts/truetype/dejavu"),
+    Path("/usr/share/fonts/truetype/liberation"),
+    Path("/usr/share/fonts/truetype/liberation2"),
+]
 FONT_CANDIDATES = [
+    ("NotoSans-Regular.ttf", "NotoSans-Bold.ttf"),
     ("segoeui.ttf", "segoeuib.ttf"),
     ("arial.ttf", "arialbd.ttf"),
+    ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"),
+    ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf"),
     ("times.ttf", "timesbd.ttf"),
 ]
 
@@ -36,15 +48,15 @@ def _find_font() -> tuple[Path, Path]:
             if rp.is_file() and bp.is_file():
                 return rp, bp
     raise PDFError(
-        "Không tìm thấy phông hệ thống hỗ trợ tiếng Việt (Segoe UI / Arial) để tạo PDF. "
-        "Bạn vẫn có thể tải báo cáo dạng Markdown."
+        "Không tìm thấy phông hỗ trợ tiếng Việt để tạo PDF (thiếu assets/fonts/NotoSans-Regular.ttf "
+        "và phông hệ thống). Bạn vẫn có thể tải báo cáo dạng Markdown."
     )
 
 
 def _clean(text: str) -> str:
     """Bỏ ký hiệu không có trong phông thường, giữ chữ tiếng Việt."""
     s = ("" if text is None else str(text))
-    for a, b in (("✓", "[dấu tốt]"), ("⚠", "[!]"), ("\u00a0", " ")):
+    for a, b in (("→", "->"), ("✓", "[dấu tốt]"), ("⚠", "[!]"), ("\u00a0", " ")):
         s = s.replace(a, b)
     return s
 
