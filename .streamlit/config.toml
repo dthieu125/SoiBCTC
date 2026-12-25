@@ -1,0 +1,45 @@
+# Chủ đề giao diện: tông xanh teal - slate chuyên nghiệp cho ứng dụng tài chính.
+# Toàn bộ màu/bière/bọt/bo góc chỉnh tại đây; không dùng CSS tùy chỉnh trong app.
+[theme]
+base = "light"
+primaryColor = "#0E7490"            # nút bấm, liên kết, trạng thái kích hoạt
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F8FA"
+textColor = "#16303A"               # slate đậm, ánh teal
+linkColor = "#0E7490"
+linkUnderline = false
+codeBackgroundColor = "#F1F5F9"
+borderColor = "#D5E0E8"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "large"                # thẻ/bo 12px trông hiện đại
+buttonRadius = "medium"
+
+# Màu ngữ nghĩa cho badge/rõ ràng trạng thái
+redColor = "#C62828"
+orangeColor = "#B45309"
+yellowColor = "#B7791F"
+greenColor = "#157F5C"
+blueColor = "#0B5CAD"
+violetColor = "#6D28D9"
+grayColor = "#5A6B75"
+
+# Palette biểu đồ: doanh thu (teal) - lợi nhuận (xanh lá) trước, còn lại phụ trợ
+chartCategoricalColors = ["#0E7490", "#157F5C", "#6D28D9", "#B45309", "#0B5CAD", "#C62828", "#5A6B75"]
+
+# Bảng chỉ số: đầu bảng nhẹ, không cần chữ trắng
+dataframeBorderColor = "#D5E0E8"
+dataframeHeaderBackgroundColor = "#EEF3F7"
+
+# Phông chữ Inter (Google Fonts) — hỗ trợ tiếng Việt đầy đủ, nhìn hiện đại hơn mặc định
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+baseFontSize = 15
+headingFontSizes = ["30px", "23px", "19px", "17px", "15px", "14px"]
+headingFontWeights = [700, 600, 600, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#F6F9FB"
+secondaryBackgroundColor = "#EAF0F5"
+codeBackgroundColor = "#EAF0F5"
+borderColor = "#D5E0E8"
+textColor = "#16303A"
