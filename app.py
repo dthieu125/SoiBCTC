@@ -65,6 +65,38 @@ EXTRA_QUARTERS = 4  # lấy thêm 4 quý trước để tính tăng trưởng so
 # - hiện ô tìm kiếm ngay trên đầu trang (thay vì phải mở thanh bên đang thu gọn).
 MOBILE_CSS = """
 <style>
+/* Logo thật: khung bo góc co theo đúng tỷ lệ ảnh, nằm trong khoảng trống cố định */
+.logo-slot {
+  display: flex;
+  align-items: center;
+  height: var(--logo-h, 44px);
+}
+.logo-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-height: 100%;
+  max-width: var(--logo-w, 80px);
+  padding: 4px;
+  background: #FFFFFF;
+  border: 1px solid #D5E0E8;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(22, 48, 58, 0.06);
+}
+.logo-real {
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: calc(var(--logo-h, 44px) - 10px);
+  max-width: calc(var(--logo-w, 80px) - 10px);
+}
+.logo-initials {
+  display: block;
+  height: var(--logo-h, 44px);
+  width: auto;
+  aspect-ratio: 1 / 1;
+}
 @media (min-width: 641px) {
   .st-key-mobile_search { display: none !important; }
 }
@@ -139,8 +171,8 @@ MOBILE_CSS = """
     gap: 0.6rem !important;
   }
   .st-key-company_header [data-testid="stColumn"]:first-child {
-    flex: 0 0 54px !important;
-    width: 54px !important;
+    flex: 0 0 98px !important;
+    width: 98px !important;
     min-width: 0 !important;
     margin-block: 0 !important;
   }
@@ -149,7 +181,7 @@ MOBILE_CSS = """
     width: auto !important;
     min-width: 0 !important;
   }
-  .st-key-company_header [data-testid="stImage"] img { width: 54px !important; height: auto !important; }
+  .st-key-company_header .logo-slot { --logo-h: 46px !important; --logo-w: 96px !important; }
   .st-key-company_header h3 { font-size: 1.08rem !important; padding-top: 0 !important; }
 
   /* 4 ô số liệu chính thành lưới 2x2 */
@@ -197,8 +229,8 @@ MOBILE_CSS = """
   }
   .st-key-peer_header [data-testid="stColumn"]:first-child,
   .st-key-compare_cards [data-testid="stColumn"] [data-testid="stColumn"]:first-child {
-    flex: 0 0 42px !important;
-    width: 42px !important;
+    flex: 0 0 68px !important;
+    width: 68px !important;
     min-width: 0 !important;
   }
   .st-key-peer_header [data-testid="stColumn"]:last-child,
@@ -207,8 +239,8 @@ MOBILE_CSS = """
     width: auto !important;
     min-width: 0 !important;
   }
-  .st-key-peer_header [data-testid="stImage"] img,
-  .st-key-compare_cards [data-testid="stImage"] img { width: 42px !important; height: auto !important; }
+  .st-key-peer_header .logo-slot { --logo-h: 36px !important; --logo-w: 66px !important; }
+  .st-key-compare_cards .logo-slot { --logo-h: 34px !important; --logo-w: 64px !important; }
 
   /* Hai nút Bước trước / Bước sau nằm cạnh nhau */
   .st-key-lesson_nav [data-testid="stHorizontalBlock"] {
@@ -381,7 +413,7 @@ def bullets(title: str, items: list[str], icon: str, color: str) -> None:
 def tab_conclusion(ds: Dataset, an: Analysis) -> None:
     L = an.latest_label
     with st.container(key="company_header"):
-        head, rest = st.columns([0.10, 0.90], vertical_alignment="center")
+        head, rest = st.columns([0.17, 0.83], vertical_alignment="center")
         with head:
             render_logo(an.symbol, 74)
         with rest:
@@ -630,7 +662,7 @@ def tab_peers(ds: Dataset) -> None:
                 "(ngưỡng đánh giá chung chưa tính đặc thù từng ngành, nên phần này để biết bạn đang cao hay thấp hơn so với anh em cùng ngành).")
     info = ds.info
     with st.container(key="peer_header"):
-        lh, lbody = st.columns([0.08, 0.92], vertical_alignment="center")
+        lh, lbody = st.columns([0.11, 0.89], vertical_alignment="center")
         with lh:
             render_logo(ds.symbol, 48)
         with lbody:
@@ -707,9 +739,9 @@ def tab_compare() -> None:
                 cols = st.columns(len(datasets))
                 for col, d in zip(cols, datasets):
                     with col, st.container(border=True):
-                        lg, info_c = st.columns([0.26, 0.74], vertical_alignment="center")
+                        lg, info_c = st.columns([0.32, 0.68], vertical_alignment="center")
                         with lg:
-                            render_logo(d.symbol, 46)
+                            render_logo(d.symbol, 40)
                         with info_c:
                             st.markdown(f"**{d.symbol}**")
                             st.caption(f"{KIND_NAMES.get(d.kind, d.kind)} • kỳ mới nhất {d.latest()}")
@@ -890,8 +922,8 @@ with st.sidebar:
                     st.rerun()
 
     st.divider()
-    st.caption("Nguồn: báo cáo tài chính hợp nhất theo quý từ Vietcap IQ; danh sách công ty từ KB Securities. "
-               "Nội dung chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.")
+    st.caption("Nguồn: báo cáo tài chính hợp nhất theo quý từ Vietcap IQ; danh sách công ty từ KB Securities; "
+               "logo công ty từ Vietstock. Nội dung chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.")
 
 if mobile_submitted:
     handle_search(mobile_query, 8, False)

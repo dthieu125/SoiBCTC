@@ -1,19 +1,32 @@
 """Thành phần hiển thị dùng chung: logo mã cổ phiếu.
 
-Nguồn logo công khai (CDN sàn / cổng tài chính) không ổn định cho danh mục Việt Nam,
-nên ứng dụng tự sinh logo dạng "avatar" SVG: ô vuông bo góc với màu gradient
-lấy theo mã (ổn định giữa các lần mở) và chữ mã ở giữa. Tệp ghi vào .cache/logos
-nên tạo một lần rồi dùng lại.
+Ưu tiên logo thật của công ty lấy từ Vietstock (``finance.vietstock.vn/image/{MÃ}``),
+tải về một lần, chuẩn hoá kích thước bằng Pillow rồi lưu vào ``.cache/logos/real``.
+Nhiều logo là chữ ký ngang (HPG, VNM, VCB...) nên giao diện đặt trong một khung
+bo góc có tỷ lệ đúng bằng logo, nằm gọn trong khoảng trống cố định của từng vị trí.
+
+Nếu không tải được (mất mạng, mã không có logo, nguồn đổi địa chỉ...) thì tự động
+quay về avatar SVG cũ: ô vuông bo góc với màu gradient theo mã và chữ mã ở giữa.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
+import time
 from pathlib import Path
 
+import requests
 import streamlit as st
+from PIL import Image
 
 LOGO_DIR = Path(__file__).resolve().parent.parent / ".cache" / "logos"
+REAL_DIR = LOGO_DIR / "real"
+LOGO_URL = "https://finance.vietstock.vn/image/{symbol}"
+LOGO_TIMEOUT = 5
+LOGO_MAX_SIDE = 240  # cạnh dài tối đa sau khi thu nhỏ (đủ nét cho màn hình 2x)
+MISSING_TTL = 6 * 3600  # thử lại logo đã thiếu sau 6 giờ
 
 # Cặp màu gradient (tối -> sáng) - chọn theo hash mã nên luôn hiện như nhau
 PALETTE: tuple[tuple[str, str], ...] = (
@@ -45,9 +58,13 @@ def _font_size(sym: str) -> int:
     return {1: 52, 2: 46, 3: 38, 4: 30}.get(len(sym), 24)
 
 
+def _clean_symbol(symbol: str) -> str:
+    return "".join(ch for ch in symbol.upper()[:6] if ch.isalnum()) or "CO"
+
+
 def make_logo_path(symbol: str) -> Path:
-    """Đến (và tạo nếu thiếu) tệp SVG logo của mã."""
-    sym = "".join(ch for ch in symbol.upper()[:6] if ch.isalnum()) or "CO"
+    """Đến (và tạo nếu thiếu) tệp SVG logo chữ cái dự phòng của mã."""
+    sym = _clean_symbol(symbol)
     path = LOGO_DIR / f"{sym}.svg"
     if path.is_file():
         return path
@@ -59,9 +76,119 @@ def make_logo_path(symbol: str) -> Path:
     return path
 
 
-def render_logo(symbol: str, width: int = 44) -> None:
-    """Logo của mã với chiều rộng `width` pixel; lỗi im lặng (chỉ hiện chữ mã)."""
+def _normalize_logo(raw: bytes) -> bytes | None:
+    """Kiểm tra ảnh tải về và thu nhỏ thành PNG; trả None với ảnh lỗi/placeholder."""
     try:
-        st.image(str(make_logo_path(symbol)), width=width)
+        with Image.open(io.BytesIO(raw)) as im:
+            im.load()
+            w, h = im.size
+            # Vietstock trả GIF 1x1 cho mã không có logo
+            if max(w, h) < 24 or min(w, h) < 8:
+                return None
+            if im.mode == "RGBA" or (im.mode == "P" and "transparency" in im.info):
+                im = im.convert("RGBA")
+                bbox = im.getchannel("A").getbbox()
+                if bbox:
+                    im = im.crop(bbox)
+            else:
+                im = im.convert("RGB")
+            if max(im.size) < 24:
+                return None
+            im.thumbnail((LOGO_MAX_SIDE, LOGO_MAX_SIDE), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            im.save(out, format="PNG", optimize=True)
+            data = out.getvalue()
+            return data if len(data) >= 60 else None
+    except Exception:  # noqa: BLE001 - ảnh hỏng/định dạng lạ thì coi như không có logo
+        return None
+
+
+def _mark_missing(path: Path) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(int(time.time())), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _recently_missing(path: Path) -> bool:
+    try:
+        return path.is_file() and time.time() - path.stat().st_mtime < MISSING_TTL
+    except OSError:
+        return False
+
+
+def fetch_real_logo(symbol: str) -> bytes | None:
+    """Trả bytes PNG logo thật của mã (cache trên đĩa), hoặc None nếu không có."""
+    sym = _clean_symbol(symbol)
+    cached = REAL_DIR / f"{sym}.png"
+    try:
+        if cached.is_file() and cached.stat().st_size > 0:
+            return cached.read_bytes()
+    except OSError:
+        pass
+
+    missing = REAL_DIR / f"{sym}.missing"
+    if _recently_missing(missing):
+        return None
+
+    try:
+        resp = requests.get(
+            LOGO_URL.format(symbol=sym),
+            timeout=LOGO_TIMEOUT,
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.vietstock.vn/"},
+        )
+        if resp.status_code != 200:
+            _mark_missing(missing)
+            return None
+        data = _normalize_logo(resp.content)
+    except (requests.RequestException, OSError, ValueError):
+        data = None
+
+    if not data:
+        _mark_missing(missing)
+        return None
+
+    try:
+        REAL_DIR.mkdir(parents=True, exist_ok=True)
+        cached.write_bytes(data)
+    except OSError:
+        pass
+    try:
+        missing.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return data
+
+
+def render_logo(symbol: str, width: int = 44) -> None:
+    """Hiển thị logo công ty trong khoảng trống cố định (cao ``width`` px).
+
+    Khung bo góc có tỷ lệ đúng bằng ảnh logo (logo vuông -> khung vuông, logo chữ
+    ngang -> khung chữ nhật) và nằm gọn trong khoảng trống rộng tối đa ~1.8 lần
+    chiều cao. Thiếu logo thật thì dùng avatar chữ cái như cũ.
+    """
+    sym = _clean_symbol(symbol)
+    height = max(int(width), 24)
+    max_width = max(int(round(height * 1.8)), 44)
+    style = f"--logo-h:{height}px;--logo-w:{max_width}px"
+    raw = fetch_real_logo(sym)
+    try:
+        if raw:
+            b64 = base64.b64encode(raw).decode("ascii")
+            html = (
+                f'<div class="logo-slot" style="{style}">'
+                f'<span class="logo-frame"><img class="logo-real" '
+                f'src="data:image/png;base64,{b64}" alt="Logo {sym}"></span></div>'
+            )
+        else:
+            svg = make_logo_path(sym).read_bytes()
+            b64 = base64.b64encode(svg).decode("ascii")
+            html = (
+                f'<div class="logo-slot" style="{style}">'
+                f'<img class="logo-initials" src="data:image/svg+xml;base64,{b64}" '
+                f'alt="{sym}"></div>'
+            )
+        st.markdown(html, unsafe_allow_html=True)
     except Exception:  # noqa: BLE001 - hiển thị không quan trọng bằng tính năng chính
-        st.caption(symbol.upper())
+        st.caption(sym)
