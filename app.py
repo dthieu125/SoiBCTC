@@ -56,6 +56,177 @@ EXAMPLES = "FPT, Vinamilk, Hòa Phát, ACB, SSI"
 MAX_QUARTERS = 32
 EXTRA_QUARTERS = 4  # lấy thêm 4 quý trước để tính tăng trưởng so cùng kỳ cho các quý đầu
 
+# Giao diện điện thoại: Streamlit tự xếp cột dọc dưới 640px nhưng trang sẽ rất dài,
+# thanh tab bị cuộn khuất và các nút thuật ngữ chiếm hết chiều ngang. Đoạn CSS dưới
+# chỉ tác động trong màn hình <= 640px (giữ nguyên giao diện máy tính), gồm:
+# - thu gọn khoảng trắng, cỡ tiêu đề và khoảng cách giữa các phần;
+# - cho danh sách tab xuống dòng để thấy đủ 7 tab;
+# - đưa logo về cùng hàng tiêu đề, xếp 4 ô số liệu thành lưới 2x2, nút thử nhanh 3 cột;
+# - hiện ô tìm kiếm ngay trên đầu trang (thay vì phải mở thanh bên đang thu gọn).
+MOBILE_CSS = """
+<style>
+@media (min-width: 641px) {
+  .st-key-mobile_search { display: none !important; }
+}
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] {
+    padding: 3.25rem 0.7rem 2.5rem !important;
+    max-width: 100% !important;
+  }
+  /* Lưu ý: các đề mục dùng margin âm -15px của Streamlit, nên phải giữ padding đáy 15px
+     để chữ không đè lên nội dung phía sau khi thu gọn khoảng cách. */
+  h1 { font-size: 1.55rem !important; line-height: 1.25 !important; padding: 0.3rem 0 15px !important; }
+  h2 { font-size: 1.28rem !important; line-height: 1.3 !important; padding: 0.35rem 0 15px !important; }
+  h3 { font-size: 1.12rem !important; line-height: 1.3 !important; padding: 0.2rem 0 15px !important; }
+  h4 { font-size: 1.02rem !important; line-height: 1.3 !important; padding: 0.15rem 0 15px !important; }
+  h5 { font-size: 0.95rem !important; line-height: 1.3 !important; padding: 0.1rem 0 15px !important; }
+  [data-testid="stVerticalBlock"] { gap: 0.8rem !important; }
+  [data-testid="stMarkdownContainer"] p { line-height: 1.5; }
+  [data-testid="stCaptionContainer"] { line-height: 1.4; }
+
+  /* Các nút thuật ngữ (popover) xếp sát nhau, tự xuống dòng */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stLayoutWrapper"] > [data-testid="stPopover"]) {
+    gap: 0.4rem !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stPopover"] button {
+    padding: 0.25rem 0.5rem !important;
+    min-height: 2rem !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stPopover"] button p {
+    font-size: 0.8rem !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Danh sách tab xuống dòng để thấy đủ 7 mục */
+  [data-testid="stTabs"] [role="tablist"] {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    height: auto !important;
+    column-gap: 0.85rem !important;
+    row-gap: 0 !important;
+  }
+  [data-testid="stTabs"] [data-testid="stTab"] {
+    padding: 0.32rem 0 !important;
+    flex: 0 0 auto !important;
+  }
+  [data-testid="stTabs"] [data-testid="stTab"] p { font-size: 0.85rem !important; }
+  [data-testid="stTabs"] [data-testid^="stTabsScroll"] { display: none !important; }
+  [data-testid="stTabPanel"] { padding-top: 0.65rem !important; }
+
+  /* Ô tìm kiếm nhanh trên đầu trang */
+  .st-key-mobile_search { margin-bottom: 0.25rem; }
+  .st-key-mobile_search [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    gap: 0.4rem !important;
+    align-items: end !important;
+  }
+  .st-key-mobile_search [data-testid="stColumn"]:first-child {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+  }
+  .st-key-mobile_search [data-testid="stColumn"]:last-child {
+    flex: 0 0 112px !important;
+    width: 112px !important;
+    min-width: 0 !important;
+  }
+  .st-key-mobile_search [data-testid="stForm"] { padding: 0.6rem !important; }
+
+  /* Logo và tên công ty cùng một hàng */
+  .st-key-company_header [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    gap: 0.6rem !important;
+  }
+  .st-key-company_header [data-testid="stColumn"]:first-child {
+    flex: 0 0 54px !important;
+    width: 54px !important;
+    min-width: 0 !important;
+    margin-block: 0 !important;
+  }
+  .st-key-company_header [data-testid="stColumn"]:last-child {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  .st-key-company_header [data-testid="stImage"] img { width: 54px !important; height: auto !important; }
+  .st-key-company_header h3 { font-size: 1.08rem !important; padding-top: 0 !important; }
+
+  /* 4 ô số liệu chính thành lưới 2x2 */
+  .st-key-kpi_tiles [data-testid="stHorizontalBlock"] {
+    gap: 0.5rem !important;
+    row-gap: 0.5rem !important;
+  }
+  .st-key-kpi_tiles [data-testid="stColumn"] {
+    flex: 1 1 calc(50% - 0.5rem) !important;
+    width: calc(50% - 0.5rem) !important;
+    min-width: 0 !important;
+  }
+  .st-key-kpi_tiles [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {
+    padding: 0.6rem 0.7rem !important;
+    gap: 0.3rem !important;
+  }
+  .st-key-kpi_tiles [data-testid="stCaptionContainer"] p {
+    font-size: 0.76rem !important;
+    line-height: 1.3 !important;
+  }
+  .st-key-kpi_tiles h4 {
+    font-size: 1.04rem !important;
+    line-height: 1.25 !important;
+    padding: 0.1rem 0 15px !important;
+  }
+  .st-key-kpi_tiles p { font-size: 0.82rem !important; line-height: 1.3 !important; }
+
+  /* Nút thử nhanh trên trang chủ: 3 nút một hàng */
+  .st-key-quick_row [data-testid="stHorizontalBlock"] {
+    gap: 0.45rem !important;
+    row-gap: 0.45rem !important;
+  }
+  .st-key-quick_row [data-testid="stColumn"] {
+    flex: 1 1 calc(33.333% - 0.45rem) !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  /* Logo nhỏ cạnh tên mã ở tab cùng ngành và bảng so sánh */
+  .st-key-peer_header [data-testid="stHorizontalBlock"],
+  .st-key-compare_cards [data-testid="stColumn"] [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 0.55rem !important;
+  }
+  .st-key-peer_header [data-testid="stColumn"]:first-child,
+  .st-key-compare_cards [data-testid="stColumn"] [data-testid="stColumn"]:first-child {
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    min-width: 0 !important;
+  }
+  .st-key-peer_header [data-testid="stColumn"]:last-child,
+  .st-key-compare_cards [data-testid="stColumn"] [data-testid="stColumn"]:last-child {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  .st-key-peer_header [data-testid="stImage"] img,
+  .st-key-compare_cards [data-testid="stImage"] img { width: 42px !important; height: auto !important; }
+
+  /* Hai nút Bước trước / Bước sau nằm cạnh nhau */
+  .st-key-lesson_nav [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+  }
+  .st-key-lesson_nav [data-testid="stColumn"]:nth-child(1),
+  .st-key-lesson_nav [data-testid="stColumn"]:nth-child(2) {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  .st-key-lesson_nav [data-testid="stColumn"]:nth-child(3) { display: none !important; }
+}
+</style>
+"""
+st.html(MOBILE_CSS)
+
 
 # --------------------------------------------------------------------------- #
 # Dữ liệu
@@ -127,10 +298,9 @@ def term_links(keys: list[str], ds: Dataset | None) -> None:
     if not terms:
         return
     st.caption("Thuật ngữ liên quan (bấm để xem nghĩa):")
-    cols = st.columns(min(len(terms), 3))
-    for i, t in enumerate(terms):
-        with cols[i % len(cols)]:
-            with st.popover(t.name, icon=":material/help:", width="stretch"):
+    with st.container(horizontal=True, wrap=True, gap="small"):
+        for t in terms:
+            with st.popover(t.name, icon=":material/help:", width="content"):
                 render_term(t, ds)
 
 
@@ -157,10 +327,9 @@ def render_term(t: Term, ds: Dataset | None = None, nested: bool = False) -> Non
     links = related_terms(t.key)
     if links:
         st.caption("Xem thêm:")
-        cols = st.columns(min(len(links), 2))
-        for i, r in enumerate(links):
-            with cols[i % len(cols)]:
-                with st.popover(f":material/arrow_outward: {r.name}", width="stretch"):
+        with st.container(horizontal=True, wrap=True, gap="small"):
+            for r in links:
+                with st.popover(f":material/arrow_outward: {r.name}", width="content"):
                     render_term(r, ds, nested=True)
 
 
@@ -211,31 +380,31 @@ def bullets(title: str, items: list[str], icon: str, color: str) -> None:
 # --------------------------------------------------------------------------- #
 def tab_conclusion(ds: Dataset, an: Analysis) -> None:
     L = an.latest_label
-    head, rest = st.columns([0.10, 0.90], vertical_alignment="center")
-    with head:
-        render_logo(an.symbol, 74)
-    with rest:
-        st.subheader(f"{an.symbol} - {an.company_name}")
-        score_color = STATUS_UI.get({"Rất tốt": "good", "Tốt": "good", "Trung bình": "ok",
-                                     "Yếu": "warn", "Rất yếu": "bad"}.get(an.score_label, "info"))[1]
-        ocolor = STATUS_UI.get(an.outlook_level, STATUS_UI["info"])[1]
-        badges = []
-        if an.score is not None:
-            badges.append(f":{score_color}-badge[Điểm {an.score}/100 - {an.score_label}]")
-        badges.append(f":{ocolor}-badge[Xu hướng {an.outlook_label}]")
-        if KIND_NAMES.get(an.kind):
-            badges.append(f":gray-badge[{KIND_NAMES[an.kind]}]")
-        if ds.info.exchange:
-            badges.append(f":blue-badge[{ds.info.exchange if ds.info.exchange != 'HSX' else 'HOSE'}]")
-        st.markdown(" ".join(badges))
-        st.markdown(" ".join(badges))
-        meta = [f"Các quý xét: {an.window_labels[0]} → {an.window_labels[-1]}"]
-        if ds.info.sector:
-            meta.append(f"Ngành: {ds.info.sector}")
-        last = ds.periods[-1]
-        if last.public_date:
-            meta.append(f"Báo cáo {L} công bố ngày {last.public_date}")
-        st.caption(" | ".join(m for m in meta if m))
+    with st.container(key="company_header"):
+        head, rest = st.columns([0.10, 0.90], vertical_alignment="center")
+        with head:
+            render_logo(an.symbol, 74)
+        with rest:
+            st.subheader(f"{an.symbol} - {an.company_name}")
+            score_color = STATUS_UI.get({"Rất tốt": "good", "Tốt": "good", "Trung bình": "ok",
+                                         "Yếu": "warn", "Rất yếu": "bad"}.get(an.score_label, "info"))[1]
+            ocolor = STATUS_UI.get(an.outlook_level, STATUS_UI["info"])[1]
+            badges = []
+            if an.score is not None:
+                badges.append(f":{score_color}-badge[Điểm {an.score}/100 - {an.score_label}]")
+            badges.append(f":{ocolor}-badge[Xu hướng {an.outlook_label}]")
+            if KIND_NAMES.get(an.kind):
+                badges.append(f":gray-badge[{KIND_NAMES[an.kind]}]")
+            if ds.info.exchange:
+                badges.append(f":blue-badge[{ds.info.exchange if ds.info.exchange != 'HSX' else 'HOSE'}]")
+            st.markdown(" ".join(badges))
+            meta = [f"Các quý xét: {an.window_labels[0]} → {an.window_labels[-1]}"]
+            if ds.info.sector:
+                meta.append(f"Ngành: {ds.info.sector}")
+            last = ds.periods[-1]
+            if last.public_date:
+                meta.append(f"Báo cáo {L} công bố ngày {last.public_date}")
+            st.caption(" | ".join(m for m in meta if m))
     for note in [n for n in ds.notes if not n.startswith("Báo cáo mới nhất")]:
         st.warning(note)
     for note in ds.quality_notes:  # cảnh báo chất lượng dữ liệu (thiếu, lệch, biến động bất thường)
@@ -244,21 +413,22 @@ def tab_conclusion(ds: Dataset, an: Analysis) -> None:
     hp_key = "parent_profit" if ds.vseries("parent_profit").fillna(0).abs().sum() > 0 else "net_profit"
     rev_key, rev_yoy_key, rev_name = ("toi", "toi_yoy", "Tổng thu nhập hoạt động") if an.kind == "bank" else ("revenue", "revenue_yoy", "Doanh thu thuần")
 
-    m1, m2, m3, m4 = st.columns(4)
-    with m1:
-        _, color, icon = STATUS_UI.get({"Rất tốt": "good", "Tốt": "good", "Trung bình": "ok", "Yếu": "warn", "Rất yếu": "bad"}.get(an.score_label, "info"))
-        tile("Điểm sức khỏe tài chính", f"{an.score}/100" if an.score is not None else "n/a", f"{an.score_label}", color,
-             help="Điểm tổng hợp 0-100 từ các nhóm: sinh lời, tăng trưởng, an toàn tài chính, dòng tiền... Chỉ mang tính tham khảo.")
-    with m2:
-        _, ocolor, _ = STATUS_UI.get(an.outlook_level, STATUS_UI["info"])
-        tile("Xu hướng theo số liệu", an.outlook_label, "không phải dự báo giá", ocolor,
-             help="Dựa trên xu hướng doanh thu, lợi nhuận, biên lợi nhuận, an toàn tài chính và dòng tiền.")
-    with m3:
-        text, c = yoy_summary(ds, hp_key, "profit_yoy")
-        tile(f"Lợi nhuận sau thuế quý {L}", money(ds.vnd(hp_key)), text, c)
-    with m4:
-        text, c = yoy_summary(ds, rev_key, rev_yoy_key)
-        tile(f"{rev_name} quý {L}", money(ds.vnd(rev_key)), text, c)
+    with st.container(key="kpi_tiles"):
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            _, color, icon = STATUS_UI.get({"Rất tốt": "good", "Tốt": "good", "Trung bình": "ok", "Yếu": "warn", "Rất yếu": "bad"}.get(an.score_label, "info"))
+            tile("Điểm sức khỏe tài chính", f"{an.score}/100" if an.score is not None else "n/a", f"{an.score_label}", color,
+                 help="Điểm tổng hợp 0-100 từ các nhóm: sinh lời, tăng trưởng, an toàn tài chính, dòng tiền... Chỉ mang tính tham khảo.")
+        with m2:
+            _, ocolor, _ = STATUS_UI.get(an.outlook_level, STATUS_UI["info"])
+            tile("Xu hướng theo số liệu", an.outlook_label, "không phải dự báo giá", ocolor,
+                 help="Dựa trên xu hướng doanh thu, lợi nhuận, biên lợi nhuận, an toàn tài chính và dòng tiền.")
+        with m3:
+            text, c = yoy_summary(ds, hp_key, "profit_yoy")
+            tile(f"Lợi nhuận sau thuế quý {L}", money(ds.vnd(hp_key)), text, c)
+        with m4:
+            text, c = yoy_summary(ds, rev_key, rev_yoy_key)
+            tile(f"{rev_name} quý {L}", money(ds.vnd(rev_key)), text, c)
 
     level_box(an.headline_level, an.headline)
 
@@ -459,12 +629,13 @@ def tab_peers(ds: Dataset) -> None:
     st.markdown("So sánh chỉ số của công ty với mặt bằng các công ty cùng nhóm ngành ICB cấp 2 "
                 "(ngưỡng đánh giá chung chưa tính đặc thù từng ngành, nên phần này để biết bạn đang cao hay thấp hơn so với anh em cùng ngành).")
     info = ds.info
-    lh, lbody = st.columns([0.08, 0.92], vertical_alignment="center")
-    with lh:
-        render_logo(ds.symbol, 48)
-    with lbody:
-        st.markdown(f"**{ds.symbol}** - nhóm ngành ICB cấp 2: `{info.icb2 or '(không rõ)'}`"
-                    + (f" ({info.sector})" if info.sector else ""))
+    with st.container(key="peer_header"):
+        lh, lbody = st.columns([0.08, 0.92], vertical_alignment="center")
+        with lh:
+            render_logo(ds.symbol, 48)
+        with lbody:
+            st.markdown(f"**{ds.symbol}** - nhóm ngành ICB cấp 2: `{info.icb2 or '(không rõ)'}`"
+                        + (f" ({info.sector})" if info.sector else ""))
     if not info.icb2:
         st.info("Nguồn không cho biết nhóm ngành (ICB cấp 2) của mã này nên chưa lọc được công ty cùng ngành.")
         return
@@ -532,15 +703,16 @@ def tab_compare() -> None:
             for f in failed:
                 st.warning(f)
         if len(datasets) >= 2:
-            cols = st.columns(len(datasets))
-            for col, d in zip(cols, datasets):
-                with col, st.container(border=True):
-                    lg, info_c = st.columns([0.26, 0.74], vertical_alignment="center")
-                    with lg:
-                        render_logo(d.symbol, 46)
-                    with info_c:
-                        st.markdown(f"**{d.symbol}**")
-                        st.caption(f"{KIND_NAMES.get(d.kind, d.kind)} • kỳ mới nhất {d.latest()}")
+            with st.container(key="compare_cards"):
+                cols = st.columns(len(datasets))
+                for col, d in zip(cols, datasets):
+                    with col, st.container(border=True):
+                        lg, info_c = st.columns([0.26, 0.74], vertical_alignment="center")
+                        with lg:
+                            render_logo(d.symbol, 46)
+                        with info_c:
+                            st.markdown(f"**{d.symbol}**")
+                            st.caption(f"{KIND_NAMES.get(d.kind, d.kind)} • kỳ mới nhất {d.latest()}")
             tbl = comparison_table(datasets)
             st.dataframe(tbl, width="stretch", alt="Bảng so sánh các mã")
             st.caption("✓ = tốt nhất trong nhóm đang so. Hãy nhớ: mức 'tốt' khác nhau theo ngành, "
@@ -617,13 +789,14 @@ def tab_lesson(ds: Dataset) -> None:
         st.markdown(f":{color}[:material/{icon}:] {s.observation}")
         if s.terms:
             term_links(s.terms, ds)
-        c1, c2, _ = st.columns([1, 1, 4])
-        if c1.button("Bước trước", disabled=(i == 0), icon=":material/arrow_back:"):
-            st.session_state["guided_i"] = max(i - 1, 0)
-            st.rerun()
-        if c2.button("Bước sau", disabled=(i >= len(steps) - 1), icon=":material/arrow_forward:", type="primary"):
-            st.session_state["guided_i"] = min(i + 1, len(steps) - 1)
-            st.rerun()
+        with st.container(key="lesson_nav"):
+            c1, c2, _ = st.columns([1, 1, 4])
+            if c1.button("Bước trước", disabled=(i == 0), icon=":material/arrow_back:"):
+                st.session_state["guided_i"] = max(i - 1, 0)
+                st.rerun()
+            if c2.button("Bước sau", disabled=(i >= len(steps) - 1), icon=":material/arrow_forward:", type="primary"):
+                st.session_state["guided_i"] = min(i + 1, len(steps) - 1)
+                st.rerun()
 
     st.markdown("### Bài kiểm tra nhanh theo công ty đang xem")
     _quiz_render(ds)
@@ -666,10 +839,9 @@ def tab_glossary(ds: Dataset) -> None:
                     st.caption(f"Lưu ý: {t.caution}")
                 if ds is not None and related_terms(t.key):
                     st.caption("Xem thêm:")
-                    cols = st.columns(min(len(related_terms(t.key)), 2))
-                    for i, r in enumerate(related_terms(t.key)):
-                        with cols[i % len(cols)]:
-                            with st.popover(f":material/arrow_outward: {r.name}", width="stretch"):
+                    with st.container(horizontal=True, wrap=True, gap="small"):
+                        for r in related_terms(t.key):
+                            with st.popover(f":material/arrow_outward: {r.name}", width="content"):
                                 render_term(r, ds, nested=True)
 
 
@@ -677,8 +849,19 @@ def tab_glossary(ds: Dataset) -> None:
 # Trang chính
 # --------------------------------------------------------------------------- #
 st.title("Phân tích báo cáo tài chính", icon=":material/analytics:")
-st.caption("Nhập mã hoặc tên công ty ở thanh trái, nhận kết quả bằng tiếng Việt dễ hiểu. "
+st.caption("Nhập mã hoặc tên công ty để nhận kết quả bằng tiếng Việt dễ hiểu. "
            "Dữ liệu công khai, tự giới hạn ~90 lệnh/phút để không gây tải cho nguồn.")
+
+# Trên điện thoại thanh bên bị thu gọn nên đặt sẵn ô tìm kiếm ngay đầu trang;
+# trên máy tính khối này bị ẩn bằng CSS (dùng thanh bên trái như trước).
+with st.container(key="mobile_search"):
+    with st.form("mobile_search_form"):
+        mc1, mc2 = st.columns([0.7, 0.3], vertical_alignment="bottom")
+        with mc1:
+            mobile_query = st.text_input("Mã chứng khoán hoặc tên công ty", placeholder="Ví dụ: FPT, Vinamilk, ACB",
+                                         label_visibility="collapsed")
+        with mc2:
+            mobile_submitted = st.form_submit_button("Phân tích", type="primary", icon=":material/search:", width="stretch")
 
 with st.sidebar:
     st.header("Chọn công ty")
@@ -710,7 +893,9 @@ with st.sidebar:
     st.caption("Nguồn: báo cáo tài chính hợp nhất theo quý từ Vietcap IQ; danh sách công ty từ KB Securities. "
                "Nội dung chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.")
 
-if submitted:
+if mobile_submitted:
+    handle_search(mobile_query, 8, False)
+elif submitted:
     handle_search(query, int(n_quarters), force)
 
 pending = st.session_state.get("pending")
@@ -793,15 +978,15 @@ elif not pending:
     ]
     with st.container(border=True):
         st.markdown("#### Bắt đầu")
-        st.caption("Nhập mã hoặc tên công ty ở thanh bên trái rồi bấm **Phân tích** — hoặc thử ngay một mã mẫu bên dưới. "
+        st.caption("Nhập mã hoặc tên công ty rồi bấm **Phân tích** — hoặc thử ngay một mã mẫu bên dưới. "
                    "Phân tích đủ 4-32 quý, hỗ trợ doanh nghiệp thông thường, ngân hàng, chứng khoán, bảo hiểm.")
-        bcols = st.columns(len(quick) + 1)
-        for col, sym in zip(bcols, quick):
-            with col:
-                if st.button(sym, key=f"quick_{sym}", width="stretch"):
-                    handle_search(sym, int(n_quarters), force)
-        with bcols[len(quick)]:
-            st.caption("Thử nhanh")
+        st.caption("Thử nhanh")
+        with st.container(key="quick_row"):
+            bcols = st.columns(len(quick))
+            for col, sym in zip(bcols, quick):
+                with col:
+                    if st.button(sym, key=f"quick_{sym}", width="stretch"):
+                        handle_search(sym, int(n_quarters), force)
     st.markdown("##### Ứng dụng làm được gì")
     for i in range(0, len(feats), 2):
         fcols = st.columns(2)
